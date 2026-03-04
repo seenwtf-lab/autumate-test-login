@@ -1,0 +1,104 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
+
+
+# Chrome Options (ปิด autofill ทั้งระบบ)
+options = webdriver.ChromeOptions()
+options.add_experimental_option("detach", True)
+
+options.add_experimental_option(
+    "prefs",
+    {
+        "credentials_enable_service": False,
+        "profile.password_manager_enabled": False,
+        "profile.default_content_setting_values.notifications": 2,
+        "autofill.profile_enabled": False,
+        "autofill.credit_card_enabled": False,
+    }
+)
+
+options.add_argument("--incognito")    
+
+driver = webdriver.Chrome(options=options)
+driver.get("https://koituat.moai-crm.com/")
+
+wait = WebDriverWait(driver, 5)
+
+
+# USERNAME
+username = wait.until(EC.presence_of_element_located((
+    By.XPATH, '//*[@id="root"]/div/div/div[2]/div/div[3]/form/div/div[1]/div/input'
+)))
+
+driver.execute_script("""
+arguments[0].focus();
+arguments[0].value = '';
+arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
+""", username)
+
+driver.execute_script("""
+arguments[0].value = 'admin.test2';
+arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
+""", username)
+
+
+# PASSWORD
+password = wait.until(EC.presence_of_element_located((
+    By.XPATH, '//*[@id="root"]/div/div/div[2]/div/div[3]/form/div/div[2]/div/span/input'
+    
+)))
+
+driver.execute_script("""
+arguments[0].focus();
+arguments[0].value = '';
+arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
+""", password)
+
+
+
+
+
+driver.execute_script("""
+arguments[0].value = 'moaicrm';
+arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
+""", password)
+
+ 
+# CLICK SIGN IN
+signin = wait.until(EC.element_to_be_clickable((
+    By.XPATH, '//*[@id="root"]/div/div/div[2]/div/div[3]/form/div/button'
+)))
+signin.click()
+
+
+import time
+
+
+# WAIT OTP PAGE
+otp_inputs = wait.until(EC.presence_of_all_elements_located((
+    By.XPATH, '//input[@maxlength="1"]'
+)))
+
+# ===== รับ OTP =====
+otp_code = "743652"
+
+
+# ===== ใส่ OTP ทีละช่อง =====
+for i, digit in enumerate(otp_code):
+    otp_inputs[i].click()
+    otp_inputs[i].clear()
+    otp_inputs[i].send_keys(digit)
+    
+
+confirm_btn = wait.until(EC.element_to_be_clickable((
+    By.XPATH, '//*[@id="root"]/div/div[1]/main/div/div/div[2]/div/div/div[2]/div/img'
+)))
+
+driver.execute_script("arguments[0].click();", confirm_btn)
+
+
+eror_messsage = driver.find_element(By.ID, "errorMsg"). text
+
+
